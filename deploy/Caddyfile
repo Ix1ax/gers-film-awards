@@ -1,0 +1,45 @@
+gers-awards.ru {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
+
+	log {
+		format filter {
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			request>uri query {
+				delete q
+			}
+			resp_headers>Set-Cookie delete
+		}
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy 127.0.0.1:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		root * /opt/gers-awards/current/web
+		@built path /assets/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		@entry path / /index.html /panel /panel/ /panel/index.html
+		header @entry Cache-Control "no-cache"
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+}
+
+www.gers-awards.ru {
+	redir https://gers-awards.ru{uri} permanent
+}
