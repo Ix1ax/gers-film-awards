@@ -11,6 +11,7 @@ gers-awards.ru {
 
 	log {
 		format filter {
+			wrap json
 			fields {
 				request>headers>Cookie delete
 				request>headers>Authorization delete
