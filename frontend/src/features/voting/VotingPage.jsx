@@ -47,7 +47,7 @@ function LoginForm({ submit }) {
     finally { setBusy(false) }
   }}>
     <label>Логин<input name="name" autoComplete="username" placeholder="Иванов Иван" required maxLength={100} /></label>
-    <label>Пароль<input name="table" type="password" autoComplete="current-password" placeholder="Номер столика, если не меняли" required maxLength={128} /></label>
+    <label>Пароль<input name="table" type="password" autoComplete="current-password" placeholder="Номер столика" required maxLength={128} /></label>
     {formError && <p className="form-error" role="alert">{formError}</p>}
     <button className="button gold" disabled={busy}><Ticket size={18} /> {busy ? 'Вход…' : 'Продолжить'} <ArrowRight size={18} /></button>
   </form>
@@ -99,20 +99,13 @@ export default function VotingPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    const navigate = () => {
-      if (!location.hash) window.scrollTo(0, 0)
-      if (location.hash === '#nomination') requestAnimationFrame(() => document.getElementById('nomination')?.scrollIntoView())
-    }
     const sync = () => { if (!document.hidden) refresh(controller.signal) }
     refresh(controller.signal)
-    window.addEventListener('hashchange', navigate)
     document.addEventListener('visibilitychange', sync)
-    if (location.hash === '#nomination') navigate()
     const timer = setInterval(sync, 15000 + Math.random() * 5000)
     return () => {
       controller.abort()
       clearInterval(timer)
-      window.removeEventListener('hashchange', navigate)
       document.removeEventListener('visibilitychange', sync)
     }
   }, [])
@@ -237,15 +230,18 @@ export default function VotingPage() {
         {state.closed ? 'Голосование закрыто' : currentVote === film.id ? 'Ваш голос за это дело' : !guest ? 'Войти и проголосовать' : currentVote ? 'Изменить свой голос' : 'Отдать голос'}
       </button>
     </Modal>}
-    {showNotice && <aside className="storage-notice" aria-label="Уведомление о файлах cookie">
-      <Cookie size={20} />
-      <div><p><strong>Файлы cookie</strong></p><p>Используем cookie для входа. <button type="button" onClick={() => setDialog({ kind: 'storage' })}>Подробнее</button></p></div>
-      <button type="button" className="button gold" onClick={acknowledgeNotice}>Понятно</button>
-    </aside>}
+    {showNotice && !dialog && <Modal title="Файлы cookie" close={() => setShowNotice(false)} className="cookie-modal">
+      <div className="cookie-copy"><Cookie size={22} /><p>Используем cookie для входа и запоминаем, что вы прочитали уведомление.</p></div>
+      <div className="dialog-actions">
+        <button type="button" className="button outline" onClick={() => setDialog({ kind: 'storage' })}>Подробнее</button>
+        <button type="button" className="button gold" onClick={acknowledgeNotice}>Понятно</button>
+      </div>
+    </Modal>}
     <Notice message={toast} />
     {loading && <Loader />}
   </>
 }
+
 
 
 

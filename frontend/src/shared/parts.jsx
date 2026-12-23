@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Aperture, X } from 'lucide-react'
 import { coverSource, drawTitleCover } from './cover'
 
@@ -31,16 +31,36 @@ export function Modal({ title, children, close, className = '' }) {
   const ref = useRef(null)
   const dismiss = useRef(close)
   dismiss.current = close
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     const previous = document.activeElement
+    const root = document.documentElement
+    const previousOverflow = root.style.overflow
     const overflow = document.body.style.overflow
-    dialog.showModal()
+    const scroll = { x: window.scrollX, y: window.scrollY, hash: location.hash }
+    root.style.overflow = 'hidden'
     document.body.style.overflow = 'hidden'
+    dialog.showModal()
+    dialog.querySelector('.modal-heading button')?.focus({ preventScroll: true })
+    const viewport = window.visualViewport
+    const fit = () => {
+      if (!viewport) return
+      dialog.style.setProperty('--modal-vh', `${viewport.height}px`)
+      dialog.style.setProperty('--modal-top', `${viewport.offsetTop}px`)
+    }
+    fit()
+    viewport?.addEventListener('resize', fit)
+    viewport?.addEventListener('scroll', fit)
     return () => {
+      viewport?.removeEventListener('resize', fit)
+      viewport?.removeEventListener('scroll', fit)
       dialog.close()
+      root.style.overflow = previousOverflow
       document.body.style.overflow = overflow
-      previous?.focus()
+      previous?.focus({ preventScroll: true })
+      if (location.hash === scroll.hash && (window.scrollY !== scroll.y || window.scrollX !== scroll.x)) {
+        window.scrollTo({ top: scroll.y, left: scroll.x, behavior: 'instant' })
+      }
     }
   }, [])
 
@@ -63,6 +83,7 @@ export function Loader() {
     <div className="loader-seal"><Aperture size={38} strokeWidth={1.1} /></div>
   </div>
 }
+
 
 
 
