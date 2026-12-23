@@ -11,12 +11,13 @@ gers-awards.ru {
 
 	log {
 		format filter {
-			request>headers>Cookie delete
-			request>headers>Authorization delete
-			request>uri query {
-				delete q
+			fields {
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>Proxy-Authorization delete
+				request>uri delete
+				resp_headers>Set-Cookie delete
 			}
-			resp_headers>Set-Cookie delete
 		}
 	}
 
