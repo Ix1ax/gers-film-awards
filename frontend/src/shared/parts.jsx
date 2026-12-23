@@ -15,7 +15,7 @@ function TitleCover({ title, className }) {
     return () => { cancelled = true }
   }, [title])
 
-  return <canvas ref={canvas} width={760} height={420} className={`title-cover ${className}`} aria-hidden="true" />
+  return <canvas ref={canvas} width={768} height={432} className={`title-cover ${className}`} aria-hidden="true" />
 }
 
 export function Cover({ src, title, className = '' }) {
@@ -83,6 +83,7 @@ export function Loader() {
     <div className="loader-seal"><Aperture size={38} strokeWidth={1.1} /></div>
   </div>
 }
+
 
 
 

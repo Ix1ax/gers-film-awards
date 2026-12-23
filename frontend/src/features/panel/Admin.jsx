@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { BarChart3, Check, ChevronLeft, Download, Film, LockKeyhole, LogOut, Pencil, Plus, Trophy, Users } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BarChart3, Check, ChevronLeft, Download, Film, LockKeyhole, LogOut, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { nomination, resultsFor } from '../../shared/data'
 import { coverSource } from '../../shared/cover'
 import { Modal, Cover } from '../../shared/parts'
 import { ManagerList, VoterList } from './PanelPeople'
 import GuestList from './GuestList'
+import CoverEditor from './CoverEditor'
 import { exportResults } from './resultImage'
 import { api } from '../../api/client'
 
@@ -27,9 +28,29 @@ function FilmForm({ existing, submit, close }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  return <Modal title={existing ? 'Редактировать дело' : 'Добавить дело'} close={close}>
+  const [crop, setCrop] = useState(null)
+  const generation = useRef(0)
+  useEffect(() => () => { generation.current++ }, [])
+  async function loadPicture(source, objectUrl = false) {
+    const version = ++generation.current
+    setLoading(true); setError('')
+    const picture = new Image()
+    try {
+      picture.src = source
+      await picture.decode()
+      if (picture.naturalWidth * picture.naturalHeight > 40_000_000) throw new Error('Изображение слишком большое. Максимум 40 Мп.')
+      if (version === generation.current) setCrop(picture)
+    } catch (failure) {
+      if (version === generation.current) setError(failure.message || 'Не удалось открыть обложку.')
+    } finally {
+      if (objectUrl) URL.revokeObjectURL(source)
+      if (version === generation.current) setLoading(false)
+    }
+  }
+  return <Modal title={existing ? 'Редактировать дело' : 'Добавить дело'} close={close} className="film-editor-modal">
     <form className="form" onSubmit={async (event) => {
       event.preventDefault()
+      if (crop || loading || saving) return
       const fields = new FormData(event.currentTarget)
       const title = fields.get('title').trim()
       const authors = fields.get('authors').trim()
@@ -45,40 +66,25 @@ function FilmForm({ existing, submit, close }) {
       <label>Название<input name="title" defaultValue={existing?.title} maxLength={100} required /></label>
       <label>Авторы<input name="authors" defaultValue={existing?.authors} maxLength={120} required /></label>
       <label>Описание<textarea name="description" rows={3} defaultValue={existing?.description} maxLength={500} /></label>
-      <label>Обложка<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" onChange={(event) => {
+      <label>Обложка (16:9)<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" disabled={loading || saving || !!crop} onChange={(event) => {
         const file = event.target.files[0]
+        event.target.value = ''
         if (!file) return
         if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type) || file.size > 12_000_000) {
           return setError('Выберите JPG, PNG, WebP или AVIF размером до 12 МБ.')
         }
-        setLoading(true)
-        setError('')
-        const url = URL.createObjectURL(file)
-        const picture = new Image()
-        picture.onload = () => {
-          const scale = Math.min(1, 960 / Math.max(picture.width, picture.height))
-          const canvas = document.createElement('canvas')
-          canvas.width = Math.max(1, Math.round(picture.width * scale))
-          canvas.height = Math.max(1, Math.round(picture.height * scale))
-          const ctx = canvas.getContext('2d')
-          ctx.fillStyle = '#1c100f'
-          ctx.fillRect(0, 0, canvas.width, canvas.height)
-          ctx.drawImage(picture, 0, 0, canvas.width, canvas.height)
-          setImage(canvas.toDataURL('image/jpeg', .82))
-          setChanged(true)
-          setLoading(false)
-          URL.revokeObjectURL(url)
-        }
-        picture.onerror = () => {
-          setError('Не удалось открыть обложку.')
-          setLoading(false)
-          URL.revokeObjectURL(url)
-        }
-        picture.src = url
+        loadPicture(URL.createObjectURL(file), true)
       }} /></label>
-      {image && <Cover className="upload-preview" src={image} title={existing?.title || 'Обложка'} />}
+      {crop ? <CoverEditor image={crop} cancel={() => setCrop(null)} apply={(result) => { setImage(result); setChanged(true); setCrop(null) }} /> : image ? <>
+        <Cover className="upload-preview" src={image} title={existing?.title || 'Обложка'} />
+        <div className="cover-modes">
+          <button type="button" className="button outline" disabled={loading || saving} onClick={() => loadPicture(image)}><Pencil size={17}/> Кадрировать</button>
+          <button type="button" className="button outline danger" disabled={loading || saving} onClick={() => { setImage(''); setChanged(true); setError('') }}><Trash2 size={17}/> Удалить обложку</button>
+        </div>
+      </> : <p className="muted">Без обложки будет показано название дела.</p>}
+      {loading && <p className="muted" role="status">Открываем изображение…</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="button gold" disabled={loading || saving}><Check size={17} /> Сохранить дело</button>
+      <button className="button gold" disabled={loading || saving || !!crop}><Check size={17} /> Сохранить дело</button>
     </form>
   </Modal>
 }
@@ -180,6 +186,8 @@ export default function Admin({ notify, manager, logout, expire }) {
     </Modal>}
   </main>
 }
+
+
 
 
 

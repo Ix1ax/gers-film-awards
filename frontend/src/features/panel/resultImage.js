@@ -15,10 +15,11 @@ async function loadCover(source) {
 
 function drawCover(ctx, image, title, x, y, width, height) {
   if (!image) return drawTitleCover(ctx, title, x, y, width, height)
-  const factor = Math.min(image.naturalWidth / width, image.naturalHeight / height)
-  const cropWidth = width * factor
-  const cropHeight = height * factor
-  ctx.drawImage(image, (image.naturalWidth - cropWidth) / 2, (image.naturalHeight - cropHeight) / 2, cropWidth, cropHeight, x, y, width, height)
+  ctx.fillStyle = '#1c100f'
+  ctx.fillRect(x, y, width, height)
+  const factor = Math.min(width / image.naturalWidth, height / image.naturalHeight)
+  const w = image.naturalWidth * factor, h = image.naturalHeight * factor
+  ctx.drawImage(image, x + (width - w) / 2, y + (height - h) / 2, w, h)
 }
 
 export async function exportResults(state) {
@@ -83,6 +84,7 @@ export async function exportResults(state) {
   link.remove()
   setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
 }
+
 
 
 
